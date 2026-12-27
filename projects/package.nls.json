@@ -1,0 +1,17 @@
+{
+  "view": "Project chats",
+  "codexProjects.default": "Choose default destination",
+  "codexProjects.sidebar": "Open in official Sidebar",
+  "codexProjects.read": "Read Markdown and math (read-only)",
+  "codexProjects.launch": "Shared Codex",
+  "codexProjects.new": "New shared chat",
+  "codexProjects.tab": "Open in CLI tab",
+  "codexProjects.search": "Search project chats",
+  "codexProjects.refresh": "Refresh project chats",
+  "codexProjects.filter": "Current workspace only",
+  "codexProjects.editor": "Open in official Codex editor",
+  "codexProjects.copy": "Copy thread ID",
+  "codexProjects.setup": "Enable sharing for official Sidebar (optional)",
+  "codexProjects.roots": "Absolute server paths. Group subdirectories under these project roots.",
+  "codexProjects.openInEditor": "In automatic mode with a shared Sidebar, open existing chats in official editor tabs."
+}

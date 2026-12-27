@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+.vscode/
+projects/node_modules/
+projects/vendor/
+runtime.json
+*.log
+*.zip

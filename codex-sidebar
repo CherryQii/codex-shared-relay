@@ -1,0 +1,114 @@
+#!/usr/bin/python3 -I
+"""One VS Code JSONL connection per Unix WebSocket. No daemon lifecycle operations."""
+import asyncio
+import json
+import os
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve()
+MAX = 256 * 1024 * 1024  # Matches this extension's stdout line limit.
+sys.path.insert(0, str(HERE.parent))
+from relay_common import launch, peer_pid, socket_path, use_vendor
+
+
+def fail(reason):
+    sys.exit("codex-sidebar: " + reason)
+
+
+def route(args):
+    if "app-server" not in args or args[:1] in (["exec"], ["e"], ["resume"], ["review"], ["help"]):
+        return launch(args)
+
+    # These are server-level defaults, never config overrides sent to a shared thread.
+    # code_mode_host is enabled on 0.180.0. The Windows setting has no Linux effect.
+    allowed = {"features.code_mode_host=true", "features.windows_sandbox_service=true"}
+    seen_server = False
+    it = iter(args)
+    for arg in it:
+        if arg == "app-server" and not seen_server:
+            seen_server = True
+        elif arg in ("-c", "--config") and next(it, None) in allowed:
+            continue
+        elif seen_server and arg in ("--analytics-default-enabled", "--stdio", "--listen=stdio://"):
+            continue
+        elif seen_server and arg == "--listen" and next(it, None) == "stdio://":
+            continue
+        else:
+            fail("unsupported app-server arguments. Check the extension version and launch flags.")
+    if not seen_server:
+        fail("unsupported app-server invocation")
+
+
+async def from_editor(ws):
+    reader = asyncio.StreamReader(limit=MAX)
+    loop = asyncio.get_running_loop()
+    transport, _ = await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader),
+                                                sys.stdin.buffer)
+    try:
+        while line := await reader.readline():
+            line = line.rstrip(b"\r\n")
+            if line:
+                await ws.send(line.decode("utf-8"))
+    finally:
+        transport.close()
+
+
+async def to_editor(ws):
+    loop = asyncio.get_running_loop()
+    fd = sys.stdout.fileno()
+    os.set_blocking(fd, False)
+    async for msg in ws:
+        if not isinstance(msg, str):
+            raise ValueError("expected a text frame")
+        if "\n" in msg or "\r" in msg:
+            json.loads(msg)  # Reject multiple envelopes in a single frame.
+            msg = msg.replace("\n", "").replace("\r", "")
+        # Don't re-serialize RPC IDs, error objects, approval responses or capabilities.
+        pending = memoryview(msg.encode() + b"\n")
+        while pending:
+            try:
+                pending = pending[os.write(fd, pending):]
+            except BlockingIOError:
+                ready = loop.create_future()
+                loop.add_writer(fd, ready.set_result, None)
+                try:
+                    await ready
+                finally:
+                    loop.remove_writer(fd)
+    raise ConnectionError("shared daemon closed")
+
+
+async def bridge():
+    use_vendor()
+    from websockets.asyncio.client import unix_connect
+    path = socket_path()
+    async with unix_connect(str(path), proxy=None, compression=None, open_timeout=5,
+                            close_timeout=1, max_size=MAX, max_queue=8) as ws:
+        peer = ws.transport.get_extra_info("socket")
+        peer_pid(peer)
+        tasks = [asyncio.create_task(fn(ws)) for fn in (from_editor, to_editor)]
+        done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
+        for task in done:
+            task.result()
+
+
+if __name__ == "__main__":
+    try:
+        route(sys.argv[1:])
+        asyncio.run(bridge())
+    except (KeyboardInterrupt, BrokenPipeError):
+        pass
+    except ValueError as exc:
+        if "recursion" in str(exc):
+            fail("refusing recursion through a relay executable")
+        fail("invalid CLI, framing or private Unix socket. Run install.py doctor.")
+    except ImportError:
+        fail("missing websockets dependency. Run the local installer again.")
+    except Exception as exc:
+        # Avoid forwarding message content or credentials to the extension's log.
+        fail(f"shared Unix socket unavailable or disconnected ({type(exc).__name__}). "
+             "Check CODEX_HOME and codex app-server daemon version, then Retry. No private server started.")

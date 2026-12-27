@@ -1,0 +1,74 @@
+#!/usr/bin/python3 -I
+"""Explicit shared TUI launch and read-only local connection diagnostics."""
+import os
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from relay_common import probe, launch, socket_path, codex_home
+
+
+def clients(home):
+    """Count only this user's extension processes, without printing any arguments."""
+    private, relayed = 0, 0
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            if proc.stat().st_uid != os.getuid():
+                continue
+            comm = (proc / "comm").read_text().strip()
+            if comm not in ("codex", "codex-sidebar") and not comm.startswith("python"):
+                continue
+            args = (proc / "cmdline").read_bytes().split(b"\0")
+            if b"app-server" not in args:
+                continue
+            env = (proc / "environ").read_bytes().split(b"\0")
+            override = next((v.split(b"=", 1)[1] for v in env if v.startswith(b"CODEX_HOME=")), b"")
+            actual = Path(os.fsdecode(override)) if override else Path.home() / ".codex"
+            if actual.resolve() != Path(home).resolve():
+                continue
+            if any(a.endswith((b"/codex-sidebar", b"/codex-sidebar.py")) for a in args[:4]):
+                relayed += 1
+            elif b"/openai.chatgpt-" in args[0]:
+                private += 1
+        except (OSError, UnicodeError):
+            continue
+    return relayed, private
+
+
+def status():
+    pid, remote = probe()
+    print(f"Shared daemon OK | PID {pid} | Remote Control: {remote}")
+    relayed, private = clients(codex_home())
+    print(f"Sidebar processes | adapters={relayed} | private={private}")
+    if private:
+        print("An independent Sidebar is open. Wait for its tasks to finish before reloading it.")
+
+
+def main(args):
+    if args and args[0] in ("help", "-h", "--help"):
+        print("codex-shared [new [PROMPT] | resume [ID] [PROMPT] | status]")
+        return
+    if args and args[0] not in ("status", "resume", "new"):
+        sys.exit("Use codex-shared --help. Only new, resume and status are supported.")
+    if any(x.split("=")[0] in ("--no-daemon", "--remote", "--cloud", "--remote-auth-token-env") for x in args):
+        sys.exit("codex-shared selects the local Unix socket. Conflicting flag.")
+    path = socket_path()
+    if args[:1] == ["status"]:
+        if len(args) != 1:
+            sys.exit("Usage: codex-shared status")
+        return status()
+    cmd = ["resume"] if args[:1] == ["resume"] else []
+    launch([*cmd, "--remote", "unix://" + str(path), *args[1:]])
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except KeyboardInterrupt:
+        pass
+    except ValueError as exc:
+        sys.exit(f"codex-shared: {exc}")
+    except Exception as exc:
+        sys.exit(f"codex-shared: Unix socket check failed ({type(exc).__name__}). "
+                 "Run codex app-server daemon version. No server started.")

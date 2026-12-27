@@ -1,0 +1,50 @@
+:root {
+  color-scheme: light;
+  --paper:#fff;
+  --ink:#202020;
+  --line:var(--vscode-editorWidget-border,var(--vscode-panel-border,#8885));
+  --dim:var(--vscode-descriptionForeground);
+  --link:var(--vscode-textLink-foreground);
+}
+/* VS Code can use a different theme from the OS. Paint the whole webview,
+   including its margins and the area below a short answer. */
+:root:has(body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light)) {
+  color-scheme: dark;
+  --paper:#1e1e1e;
+  --ink:#e6e6e6;
+}
+html, body {
+  background-color:var(--vscode-editor-background,var(--paper));
+  color:var(--vscode-editor-foreground,var(--ink));
+}
+body{padding:0;margin:0;line-height:1.72;font-size:clamp(14px,var(--vscode-editor-font-size,15px),22px);overflow-wrap:anywhere}
+nav{display:flex;align-items:center;gap:1.4em;position:sticky;z-index:1;top:0;background:var(--vscode-editor-background);border-bottom:1px solid var(--line);padding:.7rem 5%;font-size:.9em}
+nav a{color:var(--link);text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav a:focus-visible{outline:1px solid var(--vscode-focusBorder)}
+nav small{margin-left:auto;color:var(--dim)}
+nav span{opacity:.6}
+main{max-width:48rem;padding:2rem 6% 5rem;margin:auto}
+header,summary{font-size:.9em;color:var(--dim)}
+.topic{font-size:1.25em;font-weight:600;margin:.3rem 0 1.35rem}
+details{padding:.65rem 1rem;background:var(--vscode-textBlockQuote-background);border-left:3px solid var(--vscode-textBlockQuote-border,var(--link));margin-bottom:2rem}
+summary{user-select:none;cursor:pointer}
+details>:last-child{margin-bottom:0}
+article+article{margin-top:1.6rem;border-top:1px solid var(--line)}
+h1,h2,h3,h4{line-height:1.35;margin:1.5em 0 .75em}
+article>:first-child{margin-top:.9em}
+h1{font-size:1.95em;letter-spacing:-.025em}
+h2{font-size:1.45em;padding-bottom:.35rem;border-bottom:1px solid var(--line)}
+h3{font-size:1.2em}
+h4{font-size:1.07em}
+pre,code{font-family:var(--vscode-editor-font-family,monospace);font-size:.96em;background:var(--vscode-textCodeBlock-background)}
+pre{overflow:auto;line-height:1.55;padding:1em;border:1px solid var(--line);border-radius:5px}
+pre code{background:transparent;color:inherit}
+p code,li code{padding:.12em .3em}
+blockquote{border-left:3px solid var(--line);padding-left:1em;margin-left:0;color:var(--dim)}
+table{border-collapse:collapse;display:block;overflow:auto}
+th,td{border:1px solid var(--line);padding:.45em .9em;text-align:left}
+th{background:var(--vscode-textCodeBlock-background)}
+.katex-display{padding:.5em .1em;overflow-x:auto;overflow-y:hidden}
+.katex{font-size:1.14em;overflow-wrap:normal}
+.notice{color:var(--dim);font-size:.95em}

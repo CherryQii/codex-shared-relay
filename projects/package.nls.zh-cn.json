@@ -1,0 +1,17 @@
+{
+  "view": "项目对话",
+  "codexProjects.default": "设置默认打开方式",
+  "codexProjects.sidebar": "用官方侧栏 Sidebar 打开",
+  "codexProjects.read": "排版阅读 · Markdown 和数学公式（只读）",
+  "codexProjects.launch": "共享 Codex",
+  "codexProjects.new": "新建共享对话",
+  "codexProjects.tab": "用 CLI 标签页打开",
+  "codexProjects.search": "搜索项目对话",
+  "codexProjects.refresh": "刷新项目对话",
+  "codexProjects.filter": "仅显示当前工作区",
+  "codexProjects.editor": "在官方 Codex 编辑器中打开",
+  "codexProjects.copy": "复制对话 ID",
+  "codexProjects.setup": "为官方侧栏启用共享（可选）",
+  "codexProjects.roots": "要合并子目录的项目根目录。使用服务器上的绝对路径。",
+  "codexProjects.openInEditor": "仅在默认打开方式为自动且官方侧栏已共享时，使用官方编辑器标签页打开旧对话。"
+}
